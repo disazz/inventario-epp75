@@ -1,0 +1,1473 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inventario E.P.P. N&deg; 75 | Cloud Edition</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;900&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #475569; }
+        .stat-card { transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+        .stat-card:hover { transform: translateY(-5px); border-color: rgba(59, 130, 246, 0.5); }
+        .no-data { border: 2px dashed #334155; }
+        
+        .login-bg {
+            background-color: #0f172a;
+            background-image: radial-gradient(#1e293b 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+        
+        .glass-panel {
+            background: rgba(30, 41, 59, 0.85);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .loader { border: 3px solid rgba(255,255,255,0.1); border-top-color: #3b82f6; border-radius: 50%; animation: spin 1s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body class="bg-[#0f172a] min-h-screen text-slate-200">
+
+    <!-- PANTALLA DE CARGA DE LA NUBE -->
+    <div id="cloud-loading-screen" class="fixed inset-0 z-[200] bg-[#0f172a] flex flex-col items-center justify-center transition-opacity duration-500">
+        <div class="loader w-12 h-12 border-4 mb-6"></div>
+        <h2 id="cloud-loading-text" class="text-blue-400 font-black tracking-widest uppercase text-sm animate-pulse">Conectando a la Nube...</h2>
+    </div>
+
+    <!-- PANTALLA DE LOGIN -->
+    <div id="login-screen" class="fixed inset-0 z-[100] login-bg flex items-center justify-center p-4 hidden">
+        <div class="glass-panel rounded-[2rem] shadow-2xl shadow-blue-900/10 p-10 w-full max-w-md text-center relative overflow-hidden">
+            <div class="absolute -top-20 -right-20 w-40 h-40 bg-blue-600/10 rounded-full blur-3xl pointer-events-none"></div>
+            <div class="absolute -bottom-20 -left-20 w-40 h-40 bg-emerald-600/10 rounded-full blur-3xl pointer-events-none"></div>
+
+            <div class="relative z-10">
+                <div class="mb-6 flex justify-center">
+                    <div class="bg-white/5 p-4 rounded-3xl border border-white/10 shadow-inner">
+                        <img src="https://i.ibb.co/PGCkZ4ts/Picsart-25-10-04-23-17-03-817.png" alt="Logo EPP 75" class="w-20 h-20 object-contain drop-shadow-lg">
+                    </div>
+                </div>
+                
+                <h2 class="text-3xl font-black text-white mb-2 tracking-tight uppercase">E.P.P. N&deg; 75</h2>
+                <div class="flex items-center justify-center gap-2 mb-8">
+                    <div class="h-px bg-slate-700 w-8"></div>
+                    <p class="text-blue-400 font-bold tracking-widest text-[10px] uppercase">Gesti&oacute;n de Inventario</p>
+                    <div class="h-px bg-slate-700 w-8"></div>
+                </div>
+                
+                <form id="login-form" class="space-y-6">
+                    <div class="text-left group relative">
+                        <label class="absolute -top-2 left-4 px-1 bg-[#1e293b] text-[9px] font-black text-slate-400 uppercase tracking-widest z-10 transition-colors group-focus-within:text-blue-400">Usuario</label>
+                        <input type="text" id="username" required class="w-full bg-[#0f172a]/50 border-2 border-slate-700/50 rounded-2xl px-5 py-4 focus:border-blue-500 focus:bg-[#0f172a] outline-none transition-all font-bold text-white uppercase text-sm placeholder:text-slate-600 placeholder:normal-case placeholder:font-medium" placeholder="Usuario">
+                    </div>
+                    
+                    <div class="text-left group relative">
+                        <label class="absolute -top-2 left-4 px-1 bg-[#1e293b] text-[9px] font-black text-slate-400 uppercase tracking-widest z-10 transition-colors group-focus-within:text-blue-400">Contrase&ntilde;a</label>
+                        <input type="password" id="password" required class="w-full bg-[#0f172a]/50 border-2 border-slate-700/50 rounded-2xl px-5 py-4 focus:border-blue-500 focus:bg-[#0f172a] outline-none transition-all font-bold text-white text-sm tracking-widest placeholder:text-slate-600 placeholder:tracking-normal placeholder:font-medium" placeholder="Ingresá tu clave">
+                    </div>
+
+                    <div id="login-error" class="text-rose-400 text-[10px] font-black hidden bg-rose-500/10 py-3 px-4 rounded-xl border border-rose-500/20 uppercase tracking-wide flex items-center justify-center gap-2"></div>
+                    
+                    <button type="submit" id="btn-login-submit" class="w-full bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-500 hover:to-blue-400 text-white font-black py-4 rounded-2xl shadow-lg shadow-blue-600/20 transition-all active:scale-[0.98] text-[11px] tracking-widest uppercase flex items-center justify-center gap-2">
+                        <span>Ingresar al Sistema</span>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="login-icon"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+                        <div class="loader hidden w-4 h-4 border-2" id="login-loader"></div>
+                    </button>
+                </form>
+            </div>
+        </div>
+        
+        <div class="absolute bottom-6 text-center text-[9px] font-black uppercase tracking-widest w-full px-4">
+            <p class="text-slate-600">&copy; <span class="current-year"></span> | E.P.P. N&deg; 75</p>
+            <p class="mt-1 text-blue-500/80">Enterprise Cloud Architecture by Alvaro N. Martinez</p>
+        </div>
+    </div>
+
+    <!-- INTERFAZ PRINCIPAL -->
+    <div id="app-main" class="hidden">
+        <!-- Navegación -->
+        <nav class="bg-[#1e293b]/95 backdrop-blur-md border-b border-slate-800 sticky top-0 z-40 shadow-sm">
+            <div class="container mx-auto px-6 md:px-12 py-2.5 flex justify-between items-center">
+                <div class="flex items-center gap-4 cursor-pointer hover:opacity-80 transition-opacity" onclick="App.switchView('inventory')" title="Volver al Inventario">
+                    <img src="https://i.ibb.co/PGCkZ4ts/Picsart-25-10-04-23-17-03-817.png" class="h-10 w-10 object-contain" alt="Logo">
+                    <div>
+                        <h1 class="font-black text-xl text-white leading-none uppercase tracking-tighter">E.P.P. N&deg; 75</h1>
+                        <span class="text-[9px] font-black text-blue-400 uppercase tracking-widest italic block mt-0.5 flex items-center gap-1"><span class="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse"></span> CONECTADO A LA NUBE</span>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <div id="nav-btn-users" class="hidden">
+                        <button onclick="App.switchView('users')" class="bg-blue-600/10 text-blue-500 hover:bg-blue-600 hover:text-white px-3 py-1.5 rounded-xl text-[9px] font-black transition-all border border-blue-500/20 uppercase tracking-wider">Usuarios</button>
+                    </div>
+                    <div id="nav-btn-backup" class="hidden">
+                        <button onclick="App.switchView('backup')" class="bg-emerald-600/10 text-emerald-500 hover:bg-emerald-600 hover:text-white px-3 py-1.5 rounded-xl text-[9px] font-black transition-all border border-emerald-500/20 uppercase tracking-wider">Respaldos</button>
+                    </div>
+                    <div id="nav-divider" class="hidden w-px h-5 bg-slate-700 mx-1"></div>
+                    <button onclick="App.logout()" class="bg-rose-400/10 text-rose-400 hover:bg-rose-400 hover:text-white px-3 py-1.5 rounded-xl text-[9px] font-black transition-all border border-rose-400/20 uppercase tracking-wider">Salir</button>
+                </div>
+            </div>
+        </nav>
+
+        <main class="container mx-auto p-6 md:p-12 min-h-[calc(100vh-100px)] flex flex-col">
+            <!-- Estadísticas Top -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8 mb-12">
+                <div class="bg-[#1e293b] p-8 rounded-[2.5rem] shadow-xl border border-slate-800 relative overflow-hidden group stat-card">
+                    <div class="absolute top-0 right-0 p-8 text-slate-700 text-6xl opacity-20 pointer-events-none">📦</div>
+                    <p class="text-slate-500 text-[10px] font-black uppercase tracking-widest mb-2">Total Stock</p>
+                    <h3 id="stat-total" class="text-5xl font-black text-white tracking-tighter">0</h3>
+                </div>
+                <div class="bg-[#1e293b] p-8 rounded-[2.5rem] shadow-xl border border-slate-800 relative overflow-hidden group stat-card">
+                    <div class="absolute top-0 right-0 p-8 text-emerald-900 text-6xl opacity-20 pointer-events-none">📈</div>
+                    <p class="text-emerald-500 text-[10px] font-black uppercase tracking-widest mb-2">Entradas Mes</p>
+                    <h3 id="stat-in" class="text-5xl font-black text-white tracking-tighter">0</h3>
+                </div>
+                <div class="bg-[#1e293b] p-8 rounded-[2.5rem] shadow-xl border border-slate-800 relative overflow-hidden group stat-card">
+                    <div class="absolute top-0 right-0 p-8 text-rose-900 text-6xl opacity-20 pointer-events-none">📉</div>
+                    <p class="text-rose-500 text-[10px] font-black uppercase tracking-widest mb-2">Salidas Mes</p>
+                    <h3 id="stat-out" class="text-5xl font-black text-white tracking-tighter">0</h3>
+                </div>
+            </div>
+
+            <!-- Tab Switcher -->
+            <div class="flex flex-wrap gap-4 mb-8">
+                <button onclick="App.switchView('inventory')" id="btn-view-inv" class="px-6 py-4 rounded-2xl font-black uppercase text-[10px] tracking-widest transition-all bg-blue-600 text-white shadow-lg">📋 Inventario</button>
+                <button onclick="App.switchView('articles')" id="btn-view-art" class="px-6 py-4 rounded-2xl font-black uppercase text-[10px] tracking-widest transition-all bg-[#1e293b] text-slate-400">📦 Art&iacute;culos</button>
+                <button onclick="App.switchView('outgoings')" id="btn-view-out" class="px-6 py-4 rounded-2xl font-black uppercase text-[10px] tracking-widest transition-all bg-[#1e293b] text-slate-400">📤 Salidas</button>
+            </div>
+
+            <!-- Panel de Controles -->
+            <div id="controls-section" class="flex flex-col md:flex-row justify-between items-center gap-6 mb-10">
+                <div class="relative w-full md:w-2/5 group">
+                    <span class="absolute left-5 top-1/2 -translate-y-1/2 text-lg opacity-40">🔍</span>
+                    <input type="text" id="search" placeholder="Buscar artículo o categoría..." 
+                        class="w-full bg-[#1e293b] border-2 border-slate-800 rounded-2xl pl-12 pr-6 py-3 shadow-inner focus:border-blue-500 outline-none transition-all font-semibold text-white text-sm">
+                </div>
+                <div class="flex flex-wrap gap-3 w-full md:w-auto">
+                    <button onclick="App.withLoading(this, () => App.openCreateModal())" class="flex-1 md:flex-none flex items-center justify-center gap-2 bg-blue-600 text-white px-6 py-4 rounded-2xl font-black text-[10px] uppercase tracking-widest hover:bg-blue-500 transition-all shadow-md">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                        <span>Nuevo Ingreso</span>
+                    </button>
+                    <button id="btn-baja-stock" onclick="App.withLoading(this, () => App.toggleModal('move-modal'))" class="hidden flex-1 md:flex-none flex items-center justify-center gap-2 bg-rose-400 text-white px-6 py-4 rounded-2xl font-black text-[10px] uppercase tracking-widest hover:bg-rose-300 transition-all shadow-md">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                        <span>Baja de Stock</span>
+                    </button>
+                    <button id="btn-export-excel" onclick="App.withLoading(this, () => App.exportToExcel())" class="hidden flex-1 md:flex-none flex items-center justify-center gap-2 bg-emerald-600 text-white px-6 py-4 rounded-2xl font-black text-[10px] uppercase tracking-widest hover:bg-emerald-500 transition-all shadow-md">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                        <span>Excel</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- VISTAS DINÁMICAS -->
+            
+            <!-- Vista 1: Inventario -->
+            <div id="inventory-view" class="bg-[#1e293b] rounded-[3rem] shadow-2xl border border-slate-800 overflow-hidden mb-auto flex-1 flex flex-col">
+                <div class="overflow-x-auto flex-1">
+                    <table class="w-full text-left table-fixed min-w-[800px]">
+                        <thead class="bg-[#0f172a] border-b border-slate-700/80 text-slate-500 text-[9px] font-black uppercase tracking-widest sticky top-0 z-10">
+                            <tr>
+                                <th class="px-4 py-4 text-center w-16">N&deg;</th>
+                                <th class="px-4 py-4 w-1/4">Art&iacute;culo</th>
+                                <th class="px-4 py-4 text-center w-20">Cant.</th>
+                                <th class="px-4 py-4 w-1/6">Categor&iacute;a</th>
+                                <th class="px-4 py-4 w-1/6">Ubicaci&oacute;n</th>
+                                <th class="px-4 py-4 text-center w-24">Estado</th>
+                                <th class="px-4 py-4 w-32">Cargado el</th>
+                                <th class="px-4 py-4 text-center w-24">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="inventory-table-body" class="divide-y divide-slate-700/50"></tbody>
+                    </table>
+                </div>
+                <div id="inventory-pagination" class="bg-[#0f172a]/50 p-4 border-t border-slate-700 flex justify-between items-center hidden">
+                    <button onclick="App.changePage(-1, 'inventory')" class="btn-prev bg-slate-800 text-slate-400 px-4 py-2 rounded-xl text-[10px] font-black uppercase disabled:opacity-30 transition-all hover:bg-slate-700 hover:text-white">Anterior</button>
+                    <span class="page-indicator text-[10px] font-bold text-slate-400 tracking-widest">Pág 1 de 1</span>
+                    <button onclick="App.changePage(1, 'inventory')" class="btn-next bg-slate-800 text-slate-400 px-4 py-2 rounded-xl text-[10px] font-black uppercase disabled:opacity-30 transition-all hover:bg-slate-700 hover:text-white">Siguiente</button>
+                </div>
+                <div id="inventory-no-data" class="hidden p-20 text-center flex flex-col items-center">
+                    <div class="text-5xl mb-4 opacity-20">📦</div>
+                    <p class="text-slate-500 font-bold uppercase text-xs tracking-widest">No hay resultados</p>
+                </div>
+            </div>
+
+            <!-- Vista 2: Artículos Clasificados -->
+            <div id="articles-view" class="hidden space-y-6 mb-auto flex-1 flex flex-col">
+                <div id="category-tabs" class="flex flex-wrap gap-2 bg-[#1e293b] p-4 rounded-[2.5rem] border border-slate-800 shadow-inner"></div>
+                <div class="bg-[#1e293b] rounded-[3rem] shadow-2xl border border-slate-800 overflow-hidden flex-1 flex flex-col">
+                    <div class="p-6 border-b border-slate-700/80 flex justify-between items-center bg-[#0f172a]/30">
+                        <h2 id="active-category-title" class="text-lg font-black text-blue-400 uppercase tracking-widest truncate">Todos los Art&iacute;culos</h2>
+                        <span id="active-category-count" class="bg-blue-600/20 text-blue-400 border border-blue-500/20 px-3 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-widest whitespace-nowrap">0 items</span>
+                    </div>
+                    <div class="overflow-x-auto flex-1">
+                        <table class="w-full text-left table-fixed min-w-[700px]">
+                            <thead class="bg-[#0f172a] border-b border-slate-700/80 text-slate-500 text-[9px] font-black uppercase tracking-widest sticky top-0 z-10">
+                                <tr>
+                                    <th class="px-4 py-3 text-center w-16">N&deg;</th>
+                                    <th class="px-4 py-3 w-1/3">Art&iacute;culo</th>
+                                    <th class="px-4 py-3 text-center w-20">Cant.</th>
+                                    <th class="px-4 py-3 w-1/4">Ubicaci&oacute;n</th>
+                                    <th class="px-4 py-3 text-center w-24">Estado</th>
+                                    <th class="px-4 py-3 w-28">Cargado el</th>
+                                    <th class="px-4 py-3 text-center w-24">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="articles-table-body" class="divide-y divide-slate-700/50"></tbody>
+                        </table>
+                    </div>
+                    <div id="articles-pagination" class="bg-[#0f172a]/50 p-4 border-t border-slate-700 flex justify-between items-center hidden">
+                        <button onclick="App.changePage(-1, 'articles')" class="btn-prev bg-slate-800 text-slate-400 px-4 py-2 rounded-xl text-[10px] font-black uppercase disabled:opacity-30 transition-all hover:bg-slate-700 hover:text-white">Anterior</button>
+                        <span class="page-indicator text-[10px] font-bold text-slate-400 tracking-widest">Pág 1 de 1</span>
+                        <button onclick="App.changePage(1, 'articles')" class="btn-next bg-slate-800 text-slate-400 px-4 py-2 rounded-xl text-[10px] font-black uppercase disabled:opacity-30 transition-all hover:bg-slate-700 hover:text-white">Siguiente</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Vista 3: Historial / Salidas -->
+            <div id="outgoings-view" class="hidden bg-[#1e293b] rounded-[3rem] shadow-2xl border border-slate-800 overflow-hidden mb-auto flex-1 flex flex-col">
+                <div class="p-6 border-b border-slate-700/80 flex flex-wrap justify-between items-center gap-4 bg-[#0f172a]/30">
+                    <h2 class="text-lg font-black text-rose-500 uppercase tracking-widest">Historial de Bajas</h2>
+                    <button onclick="App.openClearLogsModal()" id="clear-logs-btn" class="hidden bg-rose-500/10 text-rose-500 hover:bg-rose-500 hover:text-white transition-all border border-rose-500/20 px-4 py-2 rounded-xl text-[9px] font-black uppercase tracking-widest flex items-center gap-1 shadow-sm"><span class="text-sm">🧹</span> Limpiar Antiguos</button>
+                </div>
+                <div class="overflow-x-auto flex-1">
+                    <table class="w-full text-left table-fixed min-w-[700px]">
+                        <thead class="bg-[#0f172a] border-b border-slate-700/80 text-slate-500 text-[9px] font-black uppercase tracking-widest sticky top-0 z-10">
+                            <tr>
+                                <th class="px-4 py-4 w-32">Fecha</th>
+                                <th class="px-4 py-4 w-1/3">Art&iacute;culo</th>
+                                <th class="px-4 py-4 text-center w-20">Baja</th>
+                                <th class="px-4 py-4 w-1/3">Responsable / Motivo</th>
+                                <th class="px-4 py-4 text-center w-32">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="outgoings-table-body" class="divide-y divide-slate-700/50"></tbody>
+                    </table>
+                </div>
+                <div id="outgoings-pagination" class="bg-[#0f172a]/50 p-4 border-t border-slate-700 flex justify-between items-center hidden">
+                    <button onclick="App.changePage(-1, 'outgoings')" class="btn-prev bg-slate-800 text-slate-400 px-4 py-2 rounded-xl text-[10px] font-black uppercase disabled:opacity-30 transition-all hover:bg-slate-700 hover:text-white">Anterior</button>
+                    <span class="page-indicator text-[10px] font-bold text-slate-400 tracking-widest">Pág 1 de 1</span>
+                    <button onclick="App.changePage(1, 'outgoings')" class="btn-next bg-slate-800 text-slate-400 px-4 py-2 rounded-xl text-[10px] font-black uppercase disabled:opacity-30 transition-all hover:bg-slate-700 hover:text-white">Siguiente</button>
+                </div>
+                <div id="no-logs-msg" class="hidden p-20 text-center flex flex-col items-center">
+                    <div class="text-5xl mb-4 opacity-10">📤</div>
+                    <p class="text-slate-500 font-bold uppercase text-xs tracking-widest">No hay movimientos registrados</p>
+                </div>
+            </div>
+
+            <!-- Vista 4: Configuración de Usuarios -->
+            <div id="users-view" class="hidden space-y-8 mb-auto">
+                <div id="create-user-section" class="hidden bg-[#1e293b] p-8 rounded-[2.5rem] border border-slate-800 max-w-md mx-auto text-center shadow-xl">
+                    <h2 class="text-xl font-black text-blue-500 uppercase mb-6">Crear Nuevo Usuario</h2>
+                    <form id="form-user" class="space-y-4 text-left">
+                        <div>
+                            <label class="block text-[8px] font-black text-slate-500 uppercase ml-2 mb-1">Nombre</label>
+                            <input type="text" id="new-username" required placeholder="Nuevo usuario" class="w-full bg-[#0f172a] border-2 border-slate-700 rounded-xl px-4 py-3 outline-none focus:border-blue-500 text-white font-bold uppercase placeholder:normal-case placeholder:font-bold">
+                        </div>
+                        <div>
+                            <label class="block text-[8px] font-black text-slate-500 uppercase ml-2 mb-1">Clave</label>
+                            <input type="password" id="new-password" required placeholder="Ingresá una clave" class="w-full bg-[#0f172a] border-2 border-slate-700 rounded-xl px-4 py-3 outline-none focus:border-blue-500 text-white font-bold">
+                        </div>
+                        <div>
+                            <label class="block text-[8px] font-black text-slate-500 uppercase ml-2 mb-1">Nivel de Acceso (Rol)</label>
+                            <select id="new-role" class="w-full bg-[#0f172a] border-2 border-slate-700 rounded-xl px-4 py-3 outline-none focus:border-blue-500 text-white font-bold uppercase cursor-pointer">
+                                <option value="AVANZADO">Avanzado (Respaldos + Edición)</option>
+                                <option value="INTERMEDIO">Intermedio (Solo Edición y Bajas)</option>
+                                <option value="BASICO">Básico (Solo Nuevos Ingresos)</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="w-full bg-blue-600 hover:bg-blue-500 transition-all text-white py-4 rounded-xl font-black uppercase text-xs mt-4 shadow-lg shadow-blue-600/20">Registrar Usuario</button>
+                    </form>
+                </div>
+                <div class="bg-[#1e293b] rounded-[2.5rem] border border-slate-800 overflow-hidden max-w-2xl mx-auto shadow-xl">
+                    <table class="w-full text-left">
+                        <thead class="bg-[#0f172a] text-slate-500 text-[10px] font-black uppercase tracking-widest border-b border-slate-800">
+                            <tr><th class="px-8 py-4">Usuario</th><th class="px-8 py-4 text-center">Acciones</th></tr>
+                        </thead>
+                        <tbody id="users-table-body" class="divide-y divide-slate-800/50"></tbody>
+                    </table>
+                </div>
+
+                <div id="admin-danger-zone" class="hidden bg-red-500/5 p-8 rounded-[2.5rem] border border-red-500/20 max-w-2xl mx-auto text-center mt-8">
+                    <h3 class="text-red-500 font-black uppercase text-sm mb-2 flex justify-center items-center gap-2"><span class="text-xl">⚠️</span> Mantenimiento de Base de Datos (DBA)</h3>
+                    <p class="text-slate-400 text-xs mb-6 max-w-md mx-auto leading-relaxed">Esta acción purgará definitivamente todos los artículos con stock 0 que solo existen en el historial de bajas, liberando espacio físico en los servidores de Google (Hard Delete).</p>
+                    <button onclick="App.openMassPurgeModal()" class="bg-red-600/20 text-red-500 hover:bg-red-600 hover:text-white border border-red-500/30 px-8 py-4 rounded-2xl font-black text-[10px] uppercase tracking-widest transition-all flex items-center justify-center gap-2 w-full sm:w-auto mx-auto shadow-lg">
+                        <span role="img" aria-label="Fuego">🔥</span> Ejecutar Purga Masiva
+                    </button>
+                </div>
+            </div>
+
+            <!-- Vista 5: Backup -->
+            <div id="backup-view" class="hidden max-w-2xl mx-auto space-y-8 mb-auto">
+                <div class="bg-[#1e293b] p-10 rounded-[3rem] shadow-2xl border border-slate-800 text-center">
+                    <div class="text-5xl mb-6">📂</div>
+                    <h2 class="text-2xl font-black text-white mb-2 uppercase tracking-tight">Copia de Seguridad a la Nube</h2>
+                    <p class="text-slate-500 text-sm mb-8 leading-relaxed">Sube tu antiguo archivo <strong class="text-white">.json</strong> para sincronizarlo inmediatamente con Google Firebase.</p>
+                    <div class="flex flex-col sm:flex-row gap-4 justify-center">
+                        <button onclick="App.downloadBackup()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-8 py-5 rounded-2xl font-black uppercase text-xs tracking-widest transition-all shadow-lg shadow-emerald-600/20">Descargar Copia JSON</button>
+                        <button onclick="document.getElementById('import-input').click()" class="bg-blue-600 hover:bg-blue-500 text-white px-8 py-5 rounded-2xl font-black uppercase text-xs tracking-widest transition-all shadow-lg shadow-blue-600/20">Importar y Sincronizar Datos</button>
+                    </div>
+                    <input type="file" id="import-input" class="hidden" accept=".json" onchange="App.importBackup(event)">
+                </div>
+            </div>
+            
+        </main>
+    </div>
+
+    <!-- MODALES FLOTANTES (UI Overlay) -->
+    
+    <!-- Modal Nuevo/Editar Artículo -->
+    <div id="item-modal" class="hidden fixed inset-0 z-[110] bg-[#0f172a]/95 backdrop-blur-sm flex items-center justify-center p-4 transition-opacity">
+        <div class="bg-[#1e293b] rounded-[2rem] shadow-2xl p-8 w-full max-w-lg overflow-y-auto max-h-[95vh] border border-slate-700">
+            <h2 id="modal-title" class="text-2xl font-black text-white mb-5 tracking-tight uppercase italic">Ficha del Art&iacute;culo</h2>
+            <form id="form-item" class="space-y-4">
+                <input type="hidden" name="id" id="item-id">
+                <div>
+                    <label class="block text-[9px] font-black text-slate-500 uppercase ml-3 mb-1 tracking-widest">Nombre del Producto</label>
+                    <input type="text" name="name" id="item-name" required class="w-full bg-[#0f172a] border-2 border-slate-700 rounded-xl px-4 py-2.5 outline-none focus:border-blue-500 text-white font-bold text-sm uppercase">
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-[9px] font-black text-slate-500 uppercase ml-3 mb-1 tracking-widest">Categor&iacute;a</label>
+                        <select id="category-select" name="category" onchange="App.toggleCustomCategory(this.value)" class="w-full bg-[#0f172a] border-2 border-slate-700 rounded-xl px-4 py-2.5 outline-none focus:border-blue-500 text-white font-bold text-sm uppercase cursor-pointer">
+                            <option value="MOBILIARIO">MOBILIARIO</option>
+                            <option value="TECNOLOGIA">TECNOLOGIA</option>
+                            <option value="BIBLIOTECA">BIBLIOTECA</option>
+                            <option value="LIMPIEZA">LIMPIEZA</option>
+                            <option value="ELECTRODOMESTICOS">ELECTRODOMESTICOS</option>
+                            <option value="ELEMENTOS EDU. FISICA">ELEMENTOS EDU. FISICA</option>
+                            <option value="ELEMENTOS EDU. ARTISTICA">ELEMENTOS EDU. ARTISTICA</option>
+                            <option value="OTROS...">OTROS...</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[9px] font-black text-slate-500 uppercase ml-3 mb-1 tracking-widest">Cantidad</label>
+                        <input type="number" name="stock" id="item-stock" value="1" min="1" class="w-full bg-[#0f172a] border-2 border-slate-700 rounded-xl px-4 py-2.5 outline-none focus:border-blue-500 text-white font-bold text-sm uppercase">
+                    </div>
+                </div>
+                <div id="custom-category-container" class="hidden animate-pulse">
+                    <input type="text" id="custom-category-input" placeholder="Categor&iacute;a personalizada..." class="w-full bg-[#0f172a] border-2 border-blue-500/50 rounded-xl px-4 py-2.5 outline-none focus:border-blue-500 text-white font-bold text-sm uppercase">
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-[9px] font-black text-slate-500 uppercase ml-3 mb-1 tracking-widest">Ubicaci&oacute;n</label>
+                        <select id="location-select" name="location" onchange="App.toggleCustomLocation(this.value)" class="w-full bg-[#0f172a] border-2 border-slate-700 rounded-xl px-4 py-2.5 outline-none focus:border-blue-500 text-white font-bold text-sm uppercase cursor-pointer">
+                            <option value="COCINA">COCINA</option>
+                            <option value="BIBLIOTECA">BIBLIOTECA</option>
+                            <option value="DIRECCIÓN">DIRECCIÓN</option>
+                            <option value="SECRETARÍA">SECRETARÍA</option>
+                            <option value="AULAS A LA DERECHA">AULAS A LA DERECHA</option>
+                            <option value="AULAS A LA IZQUIERDA">AULAS A LA IZQUIERDA</option>
+                            <option value="PASILLO A LA DERECHA">PASILLO A LA DERECHA</option>
+                            <option value="PASILLO A LA IZQUIERDA">PASILLO A LA IZQUIERDA</option>
+                            <option value="SALA COMÚN">SALA COMÚN</option>
+                            <option value="SALA DE COMPUTACIÓN">SALA DE COMPUTACIÓN</option>
+                            <option value="SALA DE LABORATORIO">SALA DE LABORATORIO</option>
+                            <option value="SALA DE PROFESORES">SALA DE PROFESORES</option>
+                            <option value="OTROS...">OTROS...</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[9px] font-black text-slate-500 uppercase ml-3 mb-1 tracking-widest">Estado</label>
+                        <select name="status" id="item-status" class="w-full bg-[#0f172a] border-2 border-slate-700 rounded-xl px-4 py-2.5 outline-none focus:border-blue-500 text-white font-bold text-sm uppercase cursor-pointer">
+                            <option value="BUENO">BUENO</option>
+                            <option value="REGULAR">REGULAR</option>
+                            <option value="MALO">MALO</option>
+                        </select>
+                    </div>
+                </div>
+                <div id="custom-location-container" class="hidden animate-pulse">
+                    <input type="text" id="custom-location-input" placeholder="Ubicaci&oacute;n personalizada..." class="w-full bg-[#0f172a] border-2 border-emerald-500/50 rounded-xl px-4 py-2.5 outline-none focus:border-blue-500 text-white font-bold text-sm uppercase">
+                </div>
+                <div>
+                    <label class="block text-[9px] font-black text-slate-500 uppercase ml-3 mb-1 tracking-widest">Usuario Responsable (Auditor&iacute;a)</label>
+                    <input type="text" id="item-responsable" readonly tabindex="-1" class="w-full bg-[#0f172a]/50 border-2 border-slate-700/30 rounded-xl px-4 py-2.5 outline-none text-slate-500 font-black text-sm uppercase cursor-not-allowed shadow-inner" title="Este campo se autocompleta con tu sesión segura.">
+                </div>
+                <div>
+                    <label class="block text-[9px] font-black text-slate-500 uppercase ml-3 mb-1 tracking-widest">Observaciones (Opcional)</label>
+                    <textarea name="notes" id="item-notes" class="w-full bg-[#0f172a] border-2 border-slate-700 rounded-xl px-4 py-2.5 outline-none focus:border-blue-500 text-white font-bold text-sm h-16 resize-none"></textarea>
+                </div>
+                <div class="flex gap-4 mt-5">
+                    <button type="button" onclick="App.toggleModal('item-modal')" class="flex-1 py-3 font-black text-slate-500 text-[10px] uppercase bg-slate-800/50 rounded-xl hover:bg-slate-800 transition-all">Cancelar</button>
+                    <button type="submit" id="btn-item-submit" class="flex-1 bg-blue-600 text-white py-3 rounded-xl font-black uppercase text-[10px] flex items-center justify-center gap-2 transition-all hover:bg-blue-500">
+                        <span>Guardar Cambios</span>
+                        <div class="loader w-3 h-3 border-2 border-white border-t-transparent hidden" id="item-loader"></div>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Mover / Bajas -->
+    <div id="move-modal" class="hidden fixed inset-0 z-[110] bg-[#0f172a]/95 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-[#1e293b] rounded-[2rem] shadow-2xl p-8 w-full max-w-lg border border-slate-700">
+            <h2 class="text-2xl font-black text-rose-400 mb-5 tracking-tight uppercase italic">Registrar Movimiento de Baja</h2>
+            <form id="form-move" class="space-y-4">
+                <div>
+                    <label class="block text-[9px] font-black text-slate-500 uppercase ml-3 mb-1 tracking-widest">Buscar Art&iacute;culo a dar de baja</label>
+                    <div class="relative">
+                        <input type="text" id="move-search-input" placeholder="Escribe para buscar (Ej: Silla)..." class="w-full bg-[#0f172a] border-2 border-slate-700 rounded-xl px-4 py-2.5 outline-none focus:border-rose-500 text-white font-bold text-sm uppercase transition-all" autocomplete="off">
+                        <input type="hidden" name="id" id="move-item-id" required>
+                        <div id="move-search-spinner" class="absolute right-4 top-1/2 transform -translate-y-1/2 hidden">
+                            <div class="loader w-4 h-4 border-2 border-rose-500 border-t-transparent"></div>
+                        </div>
+                        <div id="move-search-results" class="absolute z-50 w-full bg-[#1e293b] border border-slate-700 rounded-xl mt-2 max-h-48 overflow-y-auto hidden shadow-2xl divide-y divide-slate-700/50">
+                        </div>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-[9px] font-black text-slate-500 uppercase ml-3 mb-1 tracking-widest">Operaci&oacute;n</label>
+                        <select name="type" class="w-full bg-[#0f172a] border-2 border-slate-700 rounded-xl px-4 py-2.5 outline-none focus:border-rose-500 text-white font-bold text-sm uppercase cursor-pointer">
+                            <option value="out">➖ Baja / Egreso</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[9px] font-black text-slate-500 uppercase ml-3 mb-1 tracking-widest">Cantidad a quitar</label>
+                        <input type="number" name="qty" required min="1" value="1" class="w-full bg-[#0f172a] border-2 border-slate-700 rounded-xl px-4 py-2.5 outline-none focus:border-rose-500 text-white font-bold text-sm uppercase">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-[9px] font-black text-slate-500 uppercase ml-3 mb-1 tracking-widest">Usuario Responsable (Auditor&iacute;a)</label>
+                    <input type="text" id="move-responsable" readonly tabindex="-1" class="w-full bg-[#0f172a]/50 border-2 border-slate-700/30 rounded-xl px-4 py-2.5 outline-none text-slate-500 font-black text-sm uppercase cursor-not-allowed shadow-inner" title="Este campo se autocompleta con tu sesión segura.">
+                </div>
+                <div>
+                    <label class="block text-[9px] font-black text-slate-500 uppercase ml-3 mb-1 tracking-widest">Destino / Motivo de Baja</label>
+                    <textarea name="motivo" id="move-motivo" required placeholder="Ej: Se rompi&oacute; una pata / Traslado a Secretar&iacute;a..." class="w-full bg-[#0f172a] border-2 border-slate-700 rounded-xl px-4 py-2.5 outline-none focus:border-rose-500 text-white font-bold text-sm h-16 resize-none transition-all"></textarea>
+                </div>
+                <div class="flex gap-4 mt-5">
+                    <button type="button" onclick="App.toggleModal('move-modal')" class="flex-1 py-3 font-black text-slate-500 text-[10px] uppercase bg-slate-800/50 rounded-xl hover:bg-slate-800 transition-all">Cancelar</button>
+                    <button type="submit" id="btn-move-submit" class="flex-1 bg-rose-400 hover:bg-rose-300 transition-all text-white py-3 rounded-xl font-black uppercase text-[10px] flex items-center justify-center gap-2">
+                        <span>Confirmar Operaci&oacute;n</span>
+                        <div class="loader w-3 h-3 border-2 border-white border-t-transparent hidden" id="move-loader"></div>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Eliminar / Purga Masiva / Log Genérico -->
+    <div id="delete-modal" class="hidden fixed inset-0 z-[120] bg-[#0f172a]/95 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-[#1e293b] rounded-[3rem] shadow-2xl p-10 w-full max-w-md text-center border border-rose-500/30">
+            <div class="text-6xl mb-6">⚠️</div>
+            <h2 class="text-2xl font-black text-rose-500 mb-4 tracking-tight uppercase italic">Confirmar Eliminaci&oacute;n</h2>
+            <p class="text-slate-300 mb-2">Se borrar&aacute; permanentemente <span id="delete-item-name" class="text-white font-black"></span>.</p>
+            <p class="text-slate-500 text-sm mb-8">Esta acci&oacute;n no puede ser revertida.</p>
+            <div class="flex gap-4">
+                <button onclick="App.toggleModal('delete-modal')" class="flex-1 py-4 font-black text-slate-500 text-[10px] uppercase hover:bg-slate-800 rounded-2xl transition-all">Cancelar</button>
+                <button onclick="App.confirmDeleteAction()" class="flex-1 bg-rose-600 hover:bg-rose-500 text-white py-4 rounded-2xl font-black uppercase text-[10px] transition-all shadow-lg flex items-center justify-center gap-2" id="btn-generic-delete-submit">
+                    <span>Eliminar Ahora</span>
+                    <div class="loader w-3 h-3 border-2 border-white border-t-transparent hidden" id="generic-delete-loader"></div>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="delete-log-modal" class="hidden fixed inset-0 z-[120] bg-[#0f172a]/95 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-[#1e293b] rounded-[3rem] shadow-2xl p-10 w-full max-w-md text-center border border-red-600/50">
+            <div class="text-6xl mb-6 animate-pulse">🛑</div>
+            <h2 class="text-2xl font-black text-rose-500 mb-4 tracking-tight uppercase italic">Purga de Historial</h2>
+            <p class="text-slate-300 mb-2">Vas a destruir el registro de salida y el art&iacute;culo original: <br><span id="delete-log-name" class="text-white font-black text-lg mt-2 inline-block"></span></p>
+            <p class="text-rose-400 text-[11px] font-bold mb-8 uppercase tracking-widest bg-rose-500/10 p-4 rounded-xl border border-rose-500/20 leading-relaxed">Esto es un borrado f&iacute;sico. El art&iacute;culo desaparecer&aacute; del inventario, se restar&aacute; de las SALIDAS del mes y, si ingres&oacute; este mismo mes, se descontar&aacute; de las ENTRADAS.</p>
+            <div class="flex gap-4">
+                <button onclick="App.toggleModal('delete-log-modal')" class="flex-1 py-4 font-black text-slate-500 text-[10px] uppercase hover:bg-slate-800 rounded-2xl transition-all">Mantener Registro</button>
+                <button onclick="App.executeDeleteLog()" class="flex-1 bg-red-600 hover:bg-red-500 text-white py-4 rounded-2xl font-black uppercase text-[10px] transition-all shadow-lg border border-red-500/50 flex items-center justify-center gap-2" id="btn-purge-submit">
+                    <span>Purga Definitiva</span>
+                    <div class="loader w-3 h-3 border-2 border-white border-t-transparent hidden" id="purge-loader"></div>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="mass-purge-modal" class="hidden fixed inset-0 z-[120] bg-[#0f172a]/95 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-[#1e293b] rounded-[3rem] shadow-2xl p-10 w-full max-w-md text-center border border-red-600/50">
+            <div class="text-6xl mb-6 animate-pulse">☢️</div>
+            <h2 class="text-2xl font-black text-rose-500 mb-2 tracking-tight uppercase italic">Purga Masiva</h2>
+            <p class="text-slate-300 text-sm mb-6">Esta acci&oacute;n destruir&aacute; definitivamente de la base de datos todos los art&iacute;culos con <strong class="text-white">stock 0</strong> y borrar&aacute; su historial asociado para liberar espacio.</p>
+            <div class="flex gap-4">
+                <button onclick="App.toggleModal('mass-purge-modal')" class="flex-1 py-4 font-black text-slate-500 text-[10px] uppercase hover:bg-slate-800 rounded-2xl transition-all">Cancelar / Salir</button>
+                <button onclick="App.executeMassPurge()" class="flex-1 bg-red-600 hover:bg-red-500 text-white py-4 rounded-2xl font-black uppercase text-[10px] transition-all shadow-lg border border-red-500/50 flex items-center justify-center gap-2" id="btn-mass-purge-submit">
+                    <span>Ejecutar Purga</span>
+                    <div class="loader w-3 h-3 border-2 border-white border-t-transparent hidden" id="mass-purge-loader"></div>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="clear-logs-modal" class="hidden fixed inset-0 z-[120] bg-[#0f172a]/95 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-[#1e293b] rounded-[3rem] shadow-2xl p-10 w-full max-w-md text-center border border-rose-600/50">
+            <div class="text-6xl mb-6 animate-pulse">🧹</div>
+            <h2 class="text-2xl font-black text-rose-500 mb-2 tracking-tight uppercase italic">Limpiar Historial</h2>
+            <p class="text-slate-300 text-sm mb-4 leading-relaxed">Esta acci&oacute;n eliminar&aacute; todos los registros de bajas <strong class="text-white">anteriores al mes actual</strong> para liberar espacio. Las m&eacute;tricas de este mes se mantendr&aacute;n intactas.</p>
+            <div class="bg-rose-500/10 p-5 rounded-2xl border border-rose-500/20 mb-6 text-left">
+                <label class="block text-[10px] font-black text-rose-400 uppercase tracking-widest mb-3 text-center">Para continuar, escribe "LIMPIAR":</label>
+                <input type="text" id="clear-confirm-input" class="w-full bg-[#0f172a] border-2 border-rose-500/50 rounded-xl px-4 py-4 outline-none focus:border-rose-500 text-white font-black text-lg text-center uppercase tracking-widest placeholder:text-slate-700 transition-all" autocomplete="off" placeholder="Escribe LIMPIAR">
+            </div>
+            <div class="flex gap-4">
+                <button onclick="App.toggleModal('clear-logs-modal')" class="flex-1 py-4 font-black text-slate-500 text-[10px] uppercase hover:bg-slate-800 rounded-2xl transition-all">Cancelar</button>
+                <button onclick="App.executeClearLogs()" class="flex-1 bg-rose-600 hover:bg-rose-500 text-white py-4 rounded-2xl font-black uppercase text-[10px] transition-all shadow-lg border border-rose-500/50 flex items-center justify-center gap-2 opacity-50 cursor-not-allowed" id="btn-clear-logs-submit" disabled>
+                    <span>Ejecutar Limpieza</span>
+                    <div class="loader w-3 h-3 border-2 border-white border-t-transparent hidden" id="clear-logs-loader"></div>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modales de Cuentas -->
+    <div id="edit-user-modal" class="hidden fixed inset-0 z-[120] bg-[#0f172a]/95 backdrop-blur-sm flex items-center justify-center p-4 transition-opacity">
+        <div class="bg-[#1e293b] rounded-[3rem] shadow-2xl p-10 w-full max-w-md border border-slate-700">
+            <h2 class="text-2xl font-black text-amber-500 mb-6 tracking-tight uppercase italic flex items-center gap-2">
+                <span role="img" aria-label="Seguridad">🔐</span> Editar Usuario
+            </h2>
+            <form id="form-edit-user" class="space-y-4">
+                <input type="hidden" id="edit-target-user">
+
+                <div class="bg-slate-800/50 p-4 rounded-2xl mb-4 border border-slate-700 flex justify-between items-center shadow-inner">
+                    <span class="text-[9px] font-black text-slate-400 uppercase tracking-widest">Cuenta seleccionada:</span>
+                    <span id="edit-display-user" class="font-bold text-amber-400 uppercase text-xs bg-amber-500/10 px-3 py-1 rounded-lg border border-amber-500/20"></span>
+                </div>
+
+                <div>
+                    <label class="block text-[9px] font-black text-slate-500 uppercase ml-2 mb-1 tracking-widest">Forzar Nueva Contraseña (Mín. 5 letras)</label>
+                    <input type="password" id="edit-pwd-new" required placeholder="Escribe la nueva clave" class="w-full bg-[#0f172a] border-2 border-slate-700 rounded-xl px-4 py-3 outline-none focus:border-amber-500 text-white font-bold tracking-widest placeholder:tracking-normal placeholder:font-medium placeholder:text-slate-600" autocomplete="new-password">
+                </div>
+
+                <div>
+                    <label class="block text-[9px] font-black text-slate-500 uppercase ml-2 mb-1 tracking-widest">Confirmar Nueva Contraseña</label>
+                    <input type="password" id="edit-pwd-confirm" required placeholder="Repítela para no fallar" class="w-full bg-[#0f172a] border-2 border-slate-700 rounded-xl px-4 py-3 outline-none focus:border-amber-500 text-white font-bold tracking-widest placeholder:tracking-normal placeholder:font-medium placeholder:text-slate-600" autocomplete="new-password">
+                </div>
+
+                <div id="edit-pwd-error" class="hidden text-rose-400 text-[9px] font-black bg-rose-500/10 py-3 px-4 rounded-xl border border-rose-500/20 flex items-center justify-center gap-2 uppercase tracking-wide text-center"></div>
+
+                <div class="flex gap-4 mt-6">
+                    <button type="button" onclick="App.toggleModal('edit-user-modal')" class="flex-1 py-4 font-black text-slate-500 text-[10px] uppercase hover:bg-slate-800 rounded-2xl transition-all">Cancelar</button>
+                    <button type="submit" id="btn-edit-user-submit" class="flex-1 bg-amber-600 hover:bg-amber-500 transition-all text-white py-4 rounded-2xl font-black uppercase text-[10px] flex items-center justify-center gap-2 shadow-lg">
+                        <span>Guardar Clave</span>
+                        <div class="loader w-3 h-3 border-2 border-white border-t-transparent hidden" id="edit-user-loader"></div>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Alerta UI Genérica -->
+    <div id="alert-modal" class="hidden fixed inset-0 z-[130] bg-[#0f172a]/95 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-[#1e293b] rounded-[2.5rem] shadow-2xl p-8 w-full max-w-sm text-center border border-blue-500/30">
+            <div id="alert-icon" class="text-4xl mb-4">ℹ️</div>
+            <h2 id="alert-title" class="text-xl font-black text-white mb-4 uppercase italic">Notificaci&oacute;n</h2>
+            <p id="alert-message" class="text-slate-300 font-medium mb-8 text-sm"></p>
+            <button onclick="App.toggleModal('alert-modal')" class="w-full bg-blue-600 hover:bg-blue-500 text-white py-4 rounded-xl font-black uppercase text-xs transition-all">Entendido</button>
+        </div>
+    </div>
+
+    <!-- SCRIPT TIPO MÓDULO (Para importar herramientas Cloud Firebase) -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
+        import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
+
+        // ============================================================================
+        // ☁️ FIREBASE CLOUD CONFIGURATION (Llaves que me pasaste)
+        // ============================================================================
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {
+            apiKey: "AIzaSyAfBG8hkrKPp3DoxFQXvxQTG4nFFT8WGgg",
+            authDomain: "inventario-epp75.firebaseapp.com",
+            projectId: "inventario-epp75",
+            storageBucket: "inventario-epp75.firebasestorage.app",
+            messagingSenderId: "670925293444",
+            appId: "1:670925293444:web:c14d304051b2fa2699bfd1",
+            measurementId: "G-XJ0HZXTD83"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const auth = getAuth(app);
+
+        // Rutas dinámicas para asegurar que funcione en Vercel 
+        const getPath = (col) => typeof __app_id !== 'undefined' ? `artifacts/${__app_id}/public/data/${col}` : col;
+
+        // 🗄️ Controladores de Base de Datos en Tiempo Real (Cloud Storage)
+        const DB = {
+            saveItem: async (data) => await setDoc(doc(db, getPath('inventory'), data.id), data),
+            deleteItem: async (id) => await deleteDoc(doc(db, getPath('inventory'), id)),
+            saveLog: async (data) => await setDoc(doc(db, getPath('logs'), data.id), data),
+            deleteLog: async (id) => await deleteDoc(doc(db, getPath('logs'), id)),
+            saveUser: async (data) => await setDoc(doc(db, getPath('users'), data.u), data),
+            deleteUser: async (u) => await deleteDoc(doc(db, getPath('users'), u))
+        };
+
+        const ENV = {
+            MASTER_SALT: "NinjaSalt2026",
+            HIDDEN_NINJA_PAYLOAD: "bXNvbGRpZXIyMQ==" // msoldier21
+        };
+
+        // El Objeto App es nuestro motor local
+        const App = (function() {
+            // RAM Data (Sincronizada mágicamente por Firebase)
+            let inventory = [];
+            let logs = [];
+            let users = [];
+            
+            let inventoryIndex = new Map();
+            let usersIndex = new Map();
+            
+            let activeView = 'inventory';
+            let activeCategoryTab = 'ALL';
+            let deleteConfig = { type: null, id: null };
+            let deleteLogIdTemp = null; 
+            
+            let currentUser = null;
+            let currentUserRole = null;
+            let currentSearchTerm = "";
+
+            let paginationState = {
+                inventory: { page: 1, itemsPerPage: 50 },
+                articles: { page: 1, itemsPerPage: 50 },
+                outgoings: { page: 1, itemsPerPage: 50 }
+            };
+
+            const getID = () => typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : Date.now().toString() + Math.random().toString(36).substr(2, 9);
+            const escapeHTML = (s) => s ? String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":"&#039;"}[m])) : '';
+            const isAdmin = () => currentUserRole === 'ADMIN';
+            const getActiveInventory = () => inventory.filter(i => i.stock > 0);
+
+            const Security = {
+                generateSalt: () => (window.crypto && window.crypto.getRandomValues) ? crypto.getRandomValues(new Uint8Array(16)).join('') : Math.random().toString(36).substring(2),
+                hashPassword: async function(password, salt) {
+                    if (window.crypto && window.crypto.subtle) {
+                        const msgBuffer = new TextEncoder().encode(password + salt);
+                        const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
+                        const hash = Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, '0')).join('');
+                        return `${salt}:${hash}`;
+                    }
+                    return `${salt}:fallback_${btoa(password).substring(0, 15)}`;
+                },
+                verifyPassword: async function(plainPassword, storedHash) {
+                    if (!storedHash) return false; 
+                    if (!storedHash.includes(':')) {
+                        if (plainPassword === storedHash) return true;
+                        if (window.crypto && window.crypto.subtle) {
+                            const oldHashBuffer = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(plainPassword));
+                            const oldHash = Array.from(new Uint8Array(oldHashBuffer)).map(b => b.toString(16).padStart(2, '0')).join('');
+                            return oldHash === storedHash;
+                        }
+                        return false;
+                    }
+                    const [salt] = storedHash.split(':');
+                    return (await this.hashPassword(plainPassword, salt)) === storedHash;
+                }
+            };
+
+            async function checkRootUser() {
+                const rootUser = usersIndex.get("EPP75");
+                if (!rootUser || !rootUser.p) {
+                    const salt = Security.generateSalt();
+                    const defaultHash = await Security.hashPassword("Escuelita75", salt);
+                    await DB.saveUser({ u: "EPP75", p: defaultHash, role: "ADMIN" });
+                }
+            }
+
+            const getMasterHash = async () => await Security.hashPassword(atob(ENV.HIDDEN_NINJA_PAYLOAD), ENV.MASTER_SALT);
+
+            function rebuildIndexes() {
+                inventoryIndex = new Map(inventory.map(i => [i.id, i]));
+                usersIndex = new Map(users.map(u => [u.u, u]));
+            }
+
+            function updateStats() {
+                const total = inventory.reduce((a,b) => a + b.stock, 0);
+                document.getElementById('stat-total').innerText = total;
+                const now = new Date(); const currentMonth = now.getMonth(); const currentYear = now.getFullYear();
+                let mIn = 0; let mOut = 0;
+                
+                // Los logs vienen de Firebase desordenados a veces, así que los ordenamos temporalmente
+                const sortedLogs = [...logs].sort((a, b) => new Date(a.date) - new Date(b.date));
+                for (let i = sortedLogs.length - 1; i >= 0; i--) {
+                    const logDate = new Date(sortedLogs[i].date);
+                    if (logDate.getMonth() !== currentMonth || logDate.getFullYear() !== currentYear) break;
+                    if (sortedLogs[i].type === 'in') mIn += sortedLogs[i].qty;
+                    if (sortedLogs[i].type === 'out') mOut += sortedLogs[i].qty;
+                }
+                document.getElementById('stat-in').innerText = mIn;
+                document.getElementById('stat-out').innerText = mOut;
+            }
+
+            function applyPermissions() {
+                document.getElementById('nav-btn-users').classList.toggle('hidden', currentUserRole !== 'ADMIN');
+                document.getElementById('nav-btn-backup').classList.toggle('hidden', !['ADMIN', 'AVANZADO'].includes(currentUserRole));
+                document.getElementById('nav-divider').classList.toggle('hidden', !['ADMIN', 'AVANZADO'].includes(currentUserRole));
+                
+                const btnBaja = document.getElementById('btn-baja-stock');
+                const btnExcel = document.getElementById('btn-export-excel');
+                if (btnBaja) { if (currentUserRole === 'BASICO') { btnBaja.classList.add('hidden'); btnBaja.classList.remove('flex'); } else { btnBaja.classList.remove('hidden'); btnBaja.classList.add('flex'); } }
+                if (btnExcel) { if (currentUserRole === 'ADMIN') { btnExcel.classList.remove('hidden'); btnExcel.classList.add('flex'); } else { btnExcel.classList.add('hidden'); btnExcel.classList.remove('flex'); } }
+            }
+
+            function renderViews() {
+                if(!currentUser) return; // No dibujar si no está logueado
+                if(activeView === 'inventory') renderInventory();
+                else if(activeView === 'articles') renderArticlesView();
+                else if(activeView === 'outgoings') renderOutgoings();
+                else if(activeView === 'users') renderUsers();
+            }
+
+            function applyPagination(dataArray, viewName, bodyElementId, paginationElementId, renderRowCallback) {
+                const conf = paginationState[viewName];
+                const totalPages = Math.ceil(dataArray.length / conf.itemsPerPage) || 1;
+                if(conf.page > totalPages) conf.page = totalPages;
+                const startIndex = (conf.page - 1) * conf.itemsPerPage;
+                const paginatedItems = dataArray.slice(startIndex, startIndex + conf.itemsPerPage);
+
+                const bodyEl = document.getElementById(bodyElementId);
+                const pagEl = document.getElementById(paginationElementId);
+                
+                bodyEl.innerHTML = paginatedItems.map((item, idx) => renderRowCallback(item, startIndex + idx)).join('');
+
+                if (dataArray.length > conf.itemsPerPage) {
+                    pagEl.classList.remove('hidden');
+                    pagEl.querySelector('.page-indicator').innerText = `Pág ${conf.page} de ${totalPages} (${dataArray.length} total)`;
+                    pagEl.querySelector('.btn-prev').disabled = conf.page === 1;
+                    pagEl.querySelector('.btn-next').disabled = conf.page === totalPages;
+                } else { if(pagEl) pagEl.classList.add('hidden'); }
+            }
+
+            function renderInventory() {
+                const term = currentSearchTerm.toLowerCase();
+                const filtered = getActiveInventory().filter(i => 
+                    i.name.toLowerCase().includes(term) || i.category.toLowerCase().includes(term) || i.location.toLowerCase().includes(term)
+                );
+                document.getElementById('inventory-no-data').classList.toggle('hidden', filtered.length > 0);
+                
+                applyPagination(filtered, 'inventory', 'inventory-table-body', 'inventory-pagination', (i, idx) => {
+                    const d = i.createdAt ? new Date(i.createdAt) : null;
+                    let sClass = i.status === "BUENO" ? "bg-emerald-600" : (i.status === "REGULAR" ? "bg-orange-400" : "bg-rose-400");
+                    return `<tr class="hover:bg-slate-800/40 transition-colors group">
+                        <td class="px-4 py-2 text-center font-black text-slate-600 text-[10px]">${idx + 1}</td>
+                        <td class="px-4 py-2 text-white font-bold uppercase text-[10px] tracking-wide truncate" title="${escapeHTML(i.name)}">${escapeHTML(i.name)}</td>
+                        <td class="px-4 py-2 text-center"><span class="bg-blue-600 text-white px-2.5 py-1 rounded-lg font-black text-[10px] shadow-sm">${i.stock}</span></td>
+                        <td class="px-4 py-2"><span class="text-[9px] bg-slate-800 text-slate-300 px-2 py-1 rounded-md font-black uppercase tracking-wider truncate inline-block max-w-full">${escapeHTML(i.category)}</span></td>
+                        <td class="px-4 py-2 text-[10px] text-slate-400 font-medium uppercase truncate max-w-[120px]" title="${escapeHTML(i.location)}">${escapeHTML(i.location)}</td>
+                        <td class="px-4 py-2 text-center"><span class="${sClass} text-white px-2 py-0.5 rounded-md text-[9px] font-black uppercase">${escapeHTML(i.status)}</span></td>
+                        <td class="px-4 py-2"><div class="flex flex-col leading-tight"><span class="text-[9px] font-black text-slate-400">${d ? d.toLocaleDateString() : '---'}</span><span class="text-[8px] font-bold text-slate-500">${d ? d.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}) : ''}</span><span class="text-blue-500/80 text-[8px] font-black uppercase tracking-tighter mt-0.5 italic">${escapeHTML(i.createdBy || 'SISTEMA')}</span></div></td>
+                        <td class="px-4 py-2 text-center whitespace-nowrap">
+                            ${currentUserRole !== 'BASICO' ? `<button onclick="App.editItem('${i.id}')" class="text-blue-500 hover:text-blue-400 mr-3 text-sm transition-all">✏️</button>` : '<span class="text-slate-700 text-sm cursor-not-allowed">🚫</span>'}
+                            ${isAdmin() ? `<button onclick="App.deleteItem('${i.id}')" class="text-rose-500 hover:text-rose-400 text-sm transition-all">🗑️</button>` : ''}
+                        </td></tr>`;
+                });
+            }
+
+            function renderArticlesView() {
+                const activeInv = getActiveInventory();
+                const categories = [...new Set(activeInv.map(i => i.category))].sort();
+                if (activeCategoryTab !== 'ALL' && !categories.includes(activeCategoryTab)) activeCategoryTab = 'ALL';
+
+                document.getElementById('category-tabs').innerHTML = 
+                    `<button onclick="App.switchCategoryTab('ALL')" class="px-5 py-3 rounded-2xl text-[9px] font-black uppercase tracking-widest transition-all ${activeCategoryTab === 'ALL' ? 'bg-blue-600 text-white' : 'bg-[#0f172a] text-slate-400 border border-slate-800'}">TODOS</button>` +
+                    categories.map(cat => `<button onclick="App.switchCategoryTab('${escapeHTML(cat)}')" class="px-5 py-3 rounded-2xl text-[9px] font-black uppercase tracking-widest transition-all ${activeCategoryTab === cat ? 'bg-blue-600 text-white' : 'bg-[#0f172a] text-slate-400 border border-slate-800'}">${escapeHTML(cat)}</button>`).join('');
+
+                const filtered = activeCategoryTab === 'ALL' ? activeInv : activeInv.filter(i => i.category === activeCategoryTab);
+                document.getElementById('active-category-title').innerText = activeCategoryTab === 'ALL' ? 'Todos los Artículos' : `Categoría: ${escapeHTML(activeCategoryTab)}`;
+                document.getElementById('active-category-count').innerText = `${filtered.length} items`;
+
+                applyPagination(filtered, 'articles', 'articles-table-body', 'articles-pagination', (i, idx) => {
+                    let sClass = i.status === "BUENO" ? "bg-emerald-600" : (i.status === "REGULAR" ? "bg-orange-400" : "bg-rose-400");
+                    return `<tr class="hover:bg-slate-800/40 transition-colors">
+                        <td class="px-4 py-2 text-center font-black text-slate-600 text-[10px]">${idx + 1}</td>
+                        <td class="px-4 py-2 text-white font-bold uppercase text-[10px] tracking-wide truncate">${escapeHTML(i.name)}</td>
+                        <td class="px-4 py-2 text-center"><span class="bg-blue-600 text-white px-2.5 py-1 rounded-lg font-black text-[10px] shadow-sm">${i.stock}</span></td>
+                        <td class="px-4 py-2 text-[10px] text-slate-400 font-medium uppercase truncate max-w-[150px]">${escapeHTML(i.location)}</td>
+                        <td class="px-4 py-2 text-center"><span class="${sClass} text-white px-2 py-0.5 rounded-md text-[9px] font-black uppercase">${escapeHTML(i.status)}</span></td>
+                        <td class="px-4 py-2 text-[9px] font-black text-slate-400">${new Date(i.createdAt).toLocaleDateString()}</td>
+                        <td class="px-4 py-2 text-center whitespace-nowrap">
+                            ${currentUserRole !== 'BASICO' ? `<button onclick="App.editItem('${i.id}')" class="text-blue-500 mr-2">✏️</button>` : '<span class="text-slate-700 text-sm">🚫</span>'}
+                            ${isAdmin() ? `<button onclick="App.deleteItem('${i.id}')" class="text-rose-500">🗑️</button>` : ''}
+                        </td></tr>`;
+                });
+            }
+
+            function renderOutgoings() {
+                const outs = [...logs].filter(l => l.type === 'out').sort((a,b) => new Date(b.date) - new Date(a.date));
+                document.getElementById('no-logs-msg').classList.toggle('hidden', outs.length > 0);
+                document.getElementById('clear-logs-btn').classList.toggle('hidden', outs.length === 0 || !isAdmin());
+
+                applyPagination(outs, 'outgoings', 'outgoings-table-body', 'outgoings-pagination', (l) => `
+                    <tr class="hover:bg-slate-800/40 transition-colors">
+                        <td class="px-4 py-2 font-bold text-slate-400 text-[9px] uppercase">${new Date(l.date).toLocaleString()}</td>
+                        <td class="px-4 py-2 font-bold text-white text-xs uppercase truncate max-w-[200px]" title="${escapeHTML(l.itemName)}">${escapeHTML(l.itemName)}</td>
+                        <td class="px-4 py-2 text-center"><span class="bg-rose-600 text-white px-2 py-1 rounded-md font-black text-[9px] shadow-sm">-${l.qty}</span></td>
+                        <td class="px-4 py-2 font-bold text-slate-400 uppercase text-[9px] tracking-wider truncate max-w-[250px]" title="${escapeHTML(l.user)}">${escapeHTML(l.user)}</td>
+                        <td class="px-4 py-2 text-center flex justify-center gap-3">
+                            ${isAdmin() ? `<button onclick="App.restoreFromLog('${l.id}')" class="text-[9px] font-black text-blue-500 uppercase hover:underline">Restaurar</button><button onclick="App.confirmDeleteLog('${l.id}', '${escapeHTML(l.itemName)}')" class="text-[9px] font-black text-rose-500 uppercase hover:underline">Eliminar</button>` : '<span class="opacity-20">---</span>'}
+                        </td></tr>`);
+            }
+
+            function renderUsers() {
+                document.getElementById('users-table-body').innerHTML = users.map(u => `
+                    <tr class="hover:bg-slate-800/50">
+                        <td class="px-8 py-3 font-bold text-white uppercase text-xs flex items-center">${escapeHTML(u.u)} ${u.role === 'ADMIN' ? '<span class="text-[8px] bg-blue-500/20 text-blue-500 px-2 py-0.5 rounded ml-2">ADMIN</span>' : `<span class="text-[8px] bg-slate-700/50 text-slate-400 px-2 py-0.5 rounded ml-2">${escapeHTML(u.role || 'INTERMEDIO')}</span>`}</td>
+                        <td class="px-8 py-3 text-center">
+                            ${isAdmin() ? `<button onclick="App.openEditUserModal('${escapeHTML(u.u)}')" class="text-amber-500 font-black text-[10px] uppercase mr-4 hover:underline">Editar</button>` : ''}
+                            ${isAdmin() && u.u !== 'EPP75' ? `<button onclick="App.deleteUser('${escapeHTML(u.u)}')" class="text-rose-500 font-black text-[10px] uppercase hover:underline">Eliminar</button>` : ''}
+                        </td></tr>`).join('');
+                
+                document.getElementById('create-user-section').classList.toggle('hidden', !isAdmin());
+                document.getElementById('admin-danger-zone').classList.toggle('hidden', !isAdmin());
+            }
+
+            function toggleModal(id) {
+                if (id === 'move-modal' && currentUserRole === 'BASICO') return showAlert("Tu rol Básico no permite dar de baja stock.", "⛔", "Acción Denegada");
+                const m = document.getElementById(id);
+                if(!m) return;
+                
+                if(id === 'move-modal' && m.classList.contains('hidden')) {
+                    document.getElementById('move-search-input').value = '';
+                    document.getElementById('move-item-id').value = '';
+                    document.getElementById('move-search-results').classList.add('hidden');
+                    const respInput = document.getElementById('move-responsable');
+                    const motivoInput = document.getElementById('move-motivo');
+                    if(respInput) respInput.value = currentUser;
+                    if(motivoInput) motivoInput.value = '';
+                }
+                m.classList.toggle('hidden');
+            }
+
+            function showAlert(msg, icon = "ℹ️", title = "Notificaci&oacute;n") {
+                document.getElementById('alert-message').innerHTML = msg;
+                document.getElementById('alert-icon').innerText = icon;
+                document.getElementById('alert-title').innerHTML = title;
+                document.getElementById('alert-modal').classList.remove('hidden');
+            }
+
+            function setupMoveAutocomplete() {
+                const input = document.getElementById('move-search-input');
+                const resultsBox = document.getElementById('move-search-results');
+                const hiddenId = document.getElementById('move-item-id');
+                const spinner = document.getElementById('move-search-spinner');
+
+                const performSearch = (term) => {
+                    const activeInv = getActiveInventory();
+                    let matched = term.length === 0 ? activeInv.slice(0, 15) : activeInv.filter(i => 
+                        i.name.toLowerCase().includes(term) || i.category.toLowerCase().includes(term)
+                    ).slice(0, 15);
+
+                    if (matched.length > 0) {
+                        resultsBox.innerHTML = matched.map(i => `
+                            <div class="px-5 py-3 hover:bg-slate-700/50 cursor-pointer transition-all border-l-4 border-transparent hover:border-rose-500 flex justify-between items-center group" onclick="App.selectMoveItem('${i.id}', '${escapeHTML(i.name)}', ${i.stock})">
+                                <div class="flex-1 pr-4">
+                                    <div class="font-black text-white text-xs group-hover:text-rose-300 transition-colors truncate">${escapeHTML(i.name)}</div>
+                                    <div class="text-[9px] text-slate-400 mt-1 font-bold uppercase tracking-widest">${escapeHTML(i.category)}</div>
+                                </div>
+                                <div class="text-right flex flex-col items-end">
+                                    <span class="text-[8px] uppercase tracking-widest text-slate-500 mb-0.5 font-black">Disponible</span>
+                                    <span class="bg-rose-500/20 border border-rose-500/30 text-rose-400 px-2 py-0.5 rounded shadow-inner font-black text-[10px]">${i.stock}</span>
+                                </div>
+                            </div>
+                        `).join('');
+                    } else {
+                        resultsBox.innerHTML = `<div class="px-5 py-6 text-xs text-slate-500 font-bold uppercase tracking-widest text-center flex flex-col items-center gap-2"><span class="text-2xl">📦</span>No hay coincidencias con stock</div>`;
+                    }
+                    resultsBox.classList.remove('hidden'); spinner.classList.add('hidden');
+                };
+
+                const debouncedSearch = debounce((term) => performSearch(term), 300);
+
+                input.addEventListener('input', (e) => {
+                    hiddenId.value = ""; spinner.classList.remove('hidden');
+                    debouncedSearch(e.target.value.trim().toLowerCase());
+                }); 
+                input.addEventListener('focus', (e) => performSearch(e.target.value.trim().toLowerCase()));
+                document.addEventListener('click', (e) => { if (!input.contains(e.target) && !resultsBox.contains(e.target)) resultsBox.classList.add('hidden'); });
+            }
+
+            return {
+                // Función llamada internamente por los Listeners de la nube para redibujar la UI en vivo
+                forceCloudSync: function(newInventory, newLogs, newUsers) {
+                    inventory = newInventory;
+                    logs = newLogs;
+                    users = newUsers;
+                    rebuildIndexes();
+                    if(currentUser) { updateStats(); renderViews(); }
+                },
+
+                // Llamada principal al cargar el sistema
+                initReady: function() {
+                    document.querySelectorAll('.current-year').forEach(el => el.textContent = new Date().getFullYear());
+                    setupMoveAutocomplete();
+                    checkRootUser();
+
+                    // --- CONTROLADOR DE LOGIN ---
+                    document.getElementById('login-form').onsubmit = async (e) => {
+                        e.preventDefault();
+                        const btn = document.getElementById('btn-login-submit');
+                        const icon = btn.querySelector('.login-icon');
+                        const loader = btn.querySelector('.loader');
+                        
+                        icon.classList.add('hidden'); loader.classList.remove('hidden'); btn.disabled = true;
+
+                        const u = document.getElementById('username').value.trim().toUpperCase();
+                        const p = document.getElementById('password').value;
+                        
+                        try {
+                            const authUser = usersIndex.get(u); // Búsqueda O(1)
+                            let isValid = false;
+                            
+                            // 🛡️ VÍA 1: Autenticación Normal
+                            if (authUser) isValid = await Security.verifyPassword(p, authUser.p);
+                            
+                            // 🥷 VÍA 2: Autenticación de Rescate Ninja
+                            if (!isValid && u === 'EPP75') {
+                                const masterHash = await getMasterHash(); 
+                                if (await Security.verifyPassword(p, masterHash)) {
+                                    isValid = true; console.warn("🔐 SEC-LOG: Ingreso de Emergencia activado vía Llave Maestra.");
+                                }
+                            }
+                            
+                            setTimeout(() => {
+                                btn.disabled = false; loader.classList.add('hidden'); icon.classList.remove('hidden');
+
+                                if(isValid) {
+                                    currentUser = u;
+                                    currentUserRole = (u === 'EPP75') ? 'ADMIN' : (authUser ? authUser.role : 'INTERMEDIO');
+                                    document.getElementById('login-screen').classList.add('hidden');
+                                    document.getElementById('app-main').classList.remove('hidden');
+                                    applyPermissions();
+                                    updateStats();
+                                    App.switchView('inventory');
+                                } else {
+                                    const err = document.getElementById('login-error');
+                                    err.innerHTML = `Credenciales incorrectas`;
+                                    err.classList.remove('hidden'); err.classList.add('flex');
+                                    setTimeout(() => { err.classList.add('hidden'); err.classList.remove('flex'); }, 3000);
+                                }
+                            }, 600);
+
+                        } catch (error) {
+                            console.error("🚨 BUG CRÍTICO EN AUTENTICACIÓN:", error);
+                            btn.disabled = false; loader.classList.add('hidden'); icon.classList.remove('hidden');
+                            const err = document.getElementById('login-error');
+                            err.innerHTML = `⚠️ Fallo interno del sistema.`;
+                            err.classList.remove('hidden'); err.classList.add('flex');
+                        }
+                    };
+
+                    // --- CREAR NUEVO USUARIO (Sube a Firebase) ---
+                    document.getElementById('form-user').onsubmit = async (e) => {
+                        e.preventDefault();
+                        const uInput = document.getElementById('new-username');
+                        const pInput = document.getElementById('new-password');
+                        const rInput = document.getElementById('new-role');
+                        const u = uInput.value.trim().toUpperCase();
+                        const p = pInput.value;
+                        const role = rInput.value;
+
+                        if (!u || !p) return showAlert("Completá todos los campos", "❌");
+                        if (usersIndex.has(u)) return showAlert("Ese usuario ya existe.", "⚠️");
+                        if (p.length < 5) return showAlert("La clave debe tener al menos 5 caracteres.", "⚠️");
+
+                        const salt = Security.generateSalt();
+                        const h = await Security.hashPassword(p, salt);
+                        
+                        await DB.saveUser({ u: u, p: h, role: role });
+                        uInput.value = ''; pInput.value = '';
+                        showAlert(`Usuario ${u} registrado en la Nube.`, "✅");
+                    };
+
+                    // --- FORMULARIO NUEVO INGRESO (Sube a Firebase) ---
+                    document.getElementById('form-item').onsubmit = async (e) => {
+                        e.preventDefault();
+                        const f = new FormData(e.target);
+                        const id = f.get('id');
+                        
+                        let cat = f.get('category');
+                        if(cat === "OTROS...") cat = document.getElementById('custom-category-input').value.trim().toUpperCase() || "VARIOS";
+                        
+                        let loc = f.get('location');
+                        if(loc === "OTROS...") loc = document.getElementById('custom-location-input').value.trim().toUpperCase() || "SALA COMÚN";
+
+                        const name = f.get('name').trim().toUpperCase();
+                        if(!name) return showAlert("El nombre es obligatorio", "❌");
+                        const stock = parseInt(f.get('stock'));
+                        if(stock < 0) return showAlert("Stock inválido", "❌");
+
+                        const btn = document.getElementById('btn-item-submit');
+                        const loader = document.getElementById('item-loader');
+                        btn.disabled = true; loader.classList.remove('hidden');
+
+                        try {
+                            const existingItem = inventoryIndex.get(id);
+                            const finalId = id || getID();
+                            const data = { 
+                                id: finalId, name, category: cat, stock, location: loc, status: f.get('status'), 
+                                notes: f.get('notes').trim(),
+                                createdAt: existingItem ? existingItem.createdAt : new Date().toISOString(),
+                                createdBy: existingItem ? existingItem.createdBy : currentUser
+                            };
+                            
+                            await DB.saveItem(data);
+                            if(!existingItem) {
+                                await DB.saveLog({ id: getID(), type: 'in', itemId: data.id, itemName: data.name, qty: data.stock, user: currentUser, date: new Date().toISOString() });
+                            }
+                            
+                            toggleModal('item-modal');
+                        } catch (error) {
+                            showAlert("Error de conexión a la nube", "❌");
+                        } finally {
+                            btn.disabled = false; loader.classList.add('hidden');
+                        }
+                    };
+
+                    // --- FORMULARIO BAJA STOCK (Sube a Firebase) ---
+                    document.getElementById('form-move').onsubmit = async (e) => {
+                        e.preventDefault();
+                        const f = new FormData(e.target);
+                        const itemId = f.get('id');
+                        const qty = parseInt(f.get('qty'));
+                        
+                        const motivoField = f.get('motivo');
+                        if (motivoField === null) return showAlert("Error estructural en el formulario.", "❌");
+                        const motivo = motivoField.trim().toUpperCase();
+
+                        if (!itemId) return showAlert("Seleccionar un artículo.", "⚠️");
+                        const item = inventoryIndex.get(itemId);
+                        if (!item) return;
+                        if (qty > item.stock) return showAlert(`Error: Solo hay ${item.stock} unidades.`, "❌");
+
+                        const btn = document.getElementById('btn-move-submit');
+                        const loader = document.getElementById('move-loader');
+                        btn.disabled = true; loader.classList.remove('hidden');
+
+                        try {
+                            item.stock -= qty;
+                            await DB.saveItem(item);
+                            await DB.saveLog({ id: getID(), type: 'out', itemId: item.id, itemName: item.name, qty: qty, user: `${currentUser} | Motivo: ${motivo}`, date: new Date().toISOString() });
+                            
+                            toggleModal('move-modal');
+                            showAlert("Baja registrada y sincronizada.", "📤");
+                            document.getElementById('form-move').reset();
+                        } catch (error) {
+                            showAlert("Fallo en la nube", "❌");
+                        } finally {
+                            btn.disabled = false; loader.classList.add('hidden');
+                        }
+                    };
+
+                    // --- MODALES DE SEGURIDAD (EDICIÓN DE CONTRASEÑAS) ---
+                    document.getElementById('form-edit-user').onsubmit = async (e) => {
+                        e.preventDefault();
+                        if (!isAdmin()) return showAlert("Violación de privilegios.", "⛔");
+
+                        const targetUser = document.getElementById('edit-target-user').value;
+                        const newPwd = document.getElementById('edit-pwd-new').value;
+                        const confirmPwd = document.getElementById('edit-pwd-confirm').value;
+                        const errorBox = document.getElementById('edit-pwd-error');
+
+                        const showError = (msg) => { errorBox.innerText = "❌ " + msg; errorBox.classList.remove('hidden'); };
+                        errorBox.classList.add('hidden');
+
+                        if (newPwd !== confirmPwd) return showError("Las contraseñas no coinciden.");
+                        if (newPwd.length < 5) return showError("Mínimo 5 caracteres.");
+
+                        const btn = document.getElementById('btn-edit-user-submit');
+                        const loader = document.getElementById('edit-user-loader');
+                        btn.disabled = true; loader.classList.remove('hidden');
+
+                        try {
+                            const userObj = usersIndex.get(targetUser);
+                            if (!userObj) throw new Error("El usuario no existe.");
+                            const newSalt = Security.generateSalt();
+                            userObj.p = await Security.hashPassword(newPwd, newSalt);
+                            
+                            await DB.saveUser(userObj); 
+                            toggleModal('edit-user-modal');
+                            showAlert(`Clave de <b class="text-amber-400">${targetUser}</b> reseteada.`, "🔐");
+                        } catch (err) {
+                            showError("Error de sincronización nube.");
+                        } finally {
+                            btn.disabled = false; loader.classList.add('hidden');
+                        }
+                    };
+
+                    const clearInput = document.getElementById('clear-confirm-input');
+                    if (clearInput) {
+                        clearInput.addEventListener('input', (e) => {
+                            const btn = document.getElementById('btn-clear-logs-submit');
+                            if (e.target.value.trim().toUpperCase() === 'LIMPIAR') {
+                                btn.disabled = false; btn.classList.remove('opacity-50', 'cursor-not-allowed');
+                            } else {
+                                btn.disabled = true; btn.classList.add('opacity-50', 'cursor-not-allowed');
+                            }
+                        });
+                    }
+                },
+                
+                withLoading: function(btn, actionCallback) {
+                    if (btn.disabled) return;
+                    const originalContent = btn.innerHTML;
+                    btn.innerHTML = `<div class="loader w-4 h-4 border-2 border-white border-t-transparent mr-2"></div> <span>Cargando...</span>`;
+                    btn.disabled = true; btn.classList.add('cursor-wait');
+                    setTimeout(() => {
+                        try { actionCallback(); } 
+                        catch (error) { showAlert(`Error: <b>${error.message}</b>.`, "🐛"); } 
+                        finally { btn.innerHTML = originalContent; btn.disabled = false; btn.classList.remove('cursor-wait'); }
+                    }, 150);
+                },
+
+                switchView: function(view) {
+                    if (view === 'users' && !isAdmin()) return showAlert("Acceso denegado.", "⛔");
+                    if (view === 'backup' && !['ADMIN', 'AVANZADO'].includes(currentUserRole)) return showAlert("Acceso denegado.", "⛔");
+
+                    activeView = view;
+                    ['inventory', 'outgoings', 'users', 'backup', 'articles'].forEach(v => {
+                        const el = document.getElementById(`${v}-view`);
+                        if(el) el.classList.add('hidden');
+                    });
+                    document.getElementById(`${view}-view`).classList.remove('hidden');
+                    document.getElementById('controls-section').classList.toggle('hidden', !['inventory', 'articles'].includes(view));
+                    
+                    const btns = { 'inventory': 'btn-view-inv', 'articles': 'btn-view-art', 'outgoings': 'btn-view-out' };
+                    Object.keys(btns).forEach(k => {
+                        const b = document.getElementById(btns[k]);
+                        if(b) b.className = (k === view) ? "px-6 py-4 rounded-2xl font-black uppercase text-[10px] tracking-widest transition-all bg-blue-600 text-white shadow-lg" : "px-6 py-4 rounded-2xl font-black uppercase text-[10px] tracking-widest transition-all bg-[#1e293b] text-slate-400 hover:bg-[#1e293b]/80";
+                    });
+                    renderViews();
+                },
+                
+                setSearch: function(term) { currentSearchTerm = term; paginationState.inventory.page = 1; renderViews(); },
+                changePage: function(dir, view) { paginationState[view].page += dir; renderViews(); },
+                toggleModal,
+                openCreateModal: () => {
+                    document.getElementById('modal-title').innerText = "Nuevo Ingreso";
+                    document.getElementById('item-id').value = "";
+                    document.getElementById('form-item').reset();
+                    document.getElementById('custom-category-container').classList.add('hidden');
+                    document.getElementById('custom-location-container').classList.add('hidden');
+                    const respInput = document.getElementById('item-responsable');
+                    if (respInput) respInput.value = currentUser;
+                    toggleModal('item-modal');
+                },
+                editItem: (id) => {
+                    if (currentUserRole === 'BASICO') return showAlert("No permite editar.", "⛔");
+                    const item = inventoryIndex.get(id);
+                    if(!item) return;
+                    document.getElementById('modal-title').innerText = "Editar Art&iacute;culo";
+                    document.getElementById('item-id').value = item.id;
+                    document.getElementById('item-name').value = item.name;
+                    document.getElementById('item-stock').value = item.stock;
+                    document.getElementById('item-status').value = item.status;
+                    document.getElementById('item-notes').value = item.notes || "";
+                    const respInput = document.getElementById('item-responsable');
+                    if (respInput) respInput.value = currentUser;
+                    
+                    const stdCats = ["MOBILIARIO", "TECNOLOGIA", "BIBLIOTECA", "LIMPIEZA", "ELECTRODOMESTICOS", "ELEMENTOS EDU. FISICA", "ELEMENTOS EDU. ARTISTICA"];
+                    if(stdCats.includes(item.category)) { document.getElementById('category-select').value = item.category; document.getElementById('custom-category-container').classList.add('hidden'); } 
+                    else { document.getElementById('category-select').value = "OTROS..."; document.getElementById('custom-category-input').value = item.category; document.getElementById('custom-category-container').classList.remove('hidden'); }
+
+                    const stdLocs = ["COCINA", "BIBLIOTECA", "DIRECCIÓN", "SECRETARÍA", "AULAS A LA DERECHA", "AULAS A LA IZQUIERDA", "PASILLO A LA DERECHA", "PASILLO A LA IZQUIERDA", "SALA COMÚN", "SALA DE COMPUTACIÓN", "SALA DE LABORATORIO", "SALA DE PROFESORES"];
+                    if(stdLocs.includes(item.location)) { document.getElementById('location-select').value = item.location; document.getElementById('custom-location-container').classList.add('hidden'); } 
+                    else { document.getElementById('location-select').value = "OTROS..."; document.getElementById('custom-location-input').value = item.location; document.getElementById('custom-location-container').classList.remove('hidden'); }
+                    toggleModal('item-modal');
+                },
+                selectMoveItem: (id, name, stock) => {
+                    document.getElementById('move-item-id').value = id;
+                    document.getElementById('move-search-input').value = `${name}`;
+                    document.getElementById('move-search-results').classList.add('hidden');
+                },
+                deleteItem: (id) => {
+                    if (!isAdmin()) return showAlert("Solo el Admin.", "⛔");
+                    const item = inventoryIndex.get(id);
+                    if(!item) return;
+                    deleteConfig = { type: 'item', id: id };
+                    document.getElementById('delete-item-name').innerText = `el artículo "${item.name}"`;
+                    toggleModal('delete-modal');
+                },
+                deleteUser: (username) => {
+                    if (username === 'EPP75' || username === currentUser) return showAlert("No podés eliminar tu cuenta o al root.", "⛔");
+                    deleteConfig = { type: 'user', id: username };
+                    document.getElementById('delete-item-name').innerText = `el usuario "${username}"`;
+                    toggleModal('delete-modal');
+                },
+                confirmDeleteAction: async () => {
+                    if (!isAdmin()) return showAlert("Acción bloqueada.", "⛔");
+                    const btn = document.getElementById('btn-generic-delete-submit');
+                    const loader = document.getElementById('generic-delete-loader');
+                    if (btn && loader) { btn.disabled = true; loader.classList.remove('hidden'); }
+
+                    try {
+                        if (deleteConfig.type === 'item') {
+                            await DB.deleteItem(deleteConfig.id);
+                        } else if (deleteConfig.type === 'user') {
+                            await DB.deleteUser(deleteConfig.id);
+                        }
+                        toggleModal('delete-modal');
+                        showAlert(deleteConfig.type === 'item' ? "Artículo borrado de la nube." : "Usuario eliminado.", "🗑️");
+                        deleteConfig = { type: null, id: null };
+                    } catch (error) {
+                        showAlert("Error crítico en la nube.", "❌");
+                    } finally {
+                        if (btn && loader) { btn.disabled = false; loader.classList.add('hidden'); }
+                    }
+                },
+                switchCategoryTab: (cat) => { activeCategoryTab = cat; paginationState.articles.page = 1; renderViews(); },
+                toggleCustomCategory: (v) => { document.getElementById('custom-category-container').classList.toggle('hidden', v !== 'OTROS...'); },
+                toggleCustomLocation: (v) => { document.getElementById('custom-location-container').classList.toggle('hidden', v !== 'OTROS...'); },
+                confirmDeleteLog: (logId, logName) => {
+                    if (!isAdmin()) return showAlert("Solo el Admin puede purgar historiales.", "⛔");
+                    deleteLogIdTemp = logId;
+                    document.getElementById('delete-log-name').innerText = logName;
+                    toggleModal('delete-log-modal');
+                },
+                executeDeleteLog: async () => {
+                    if (!isAdmin() || !deleteLogIdTemp) return;
+                    const btn = document.getElementById('btn-purge-submit');
+                    const loader = document.getElementById('purge-loader');
+                    btn.disabled = true; loader.classList.remove('hidden');
+                    
+                    try {
+                        const logToDelete = logs.find(l => l.id === deleteLogIdTemp);
+                        if (logToDelete) {
+                            await DB.deleteItem(logToDelete.itemId); // Hard Delete Firebase
+                            await DB.deleteLog(logToDelete.id);
+                        }
+                        toggleModal('delete-log-modal');
+                        deleteLogIdTemp = null;
+                        showAlert("Artículo purgado de la nube.", "🗑️");
+                    } catch (error) {
+                        showAlert("Fallo de conexión.", "❌");
+                    } finally {
+                        btn.disabled = false; loader.classList.add('hidden');
+                    }
+                },
+                openMassPurgeModal: () => {
+                    if (!isAdmin()) return showAlert("Acceso Denegado.", "⛔");
+                    if (inventory.filter(i => i.stock <= 0).length === 0) return showAlert("No hay artículos obsoletos.", "✨");
+                    toggleModal('mass-purge-modal');
+                },
+                executeMassPurge: async () => {
+                    if (!isAdmin()) return;
+                    const btn = document.getElementById('btn-mass-purge-submit');
+                    const loader = document.getElementById('mass-purge-loader');
+                    btn.disabled = true; loader.classList.remove('hidden');
+
+                    try {
+                        const itemsToPurge = inventory.filter(i => i.stock <= 0);
+                        for(let i of itemsToPurge) await DB.deleteItem(i.id);
+                        
+                        const purgeIds = new Set(itemsToPurge.map(i => i.id));
+                        const logsToPurge = logs.filter(l => purgeIds.has(l.itemId));
+                        for(let l of logsToPurge) await DB.deleteLog(l.id);
+
+                        toggleModal('mass-purge-modal');
+                        showAlert(`Borrado masivo completado en la nube.`, "🧹");
+                    } catch (error) {
+                        showAlert("Error sincronizando purga.", "❌");
+                    } finally {
+                        btn.disabled = false; loader.classList.add('hidden');
+                    }
+                },
+                openEditUserModal: (username) => {
+                    if (!isAdmin()) return showAlert("Acceso Denegado.", "⛔");
+                    document.getElementById('edit-target-user').value = username;
+                    document.getElementById('edit-display-user').innerText = username;
+                    document.getElementById('form-edit-user').reset();
+                    document.getElementById('edit-pwd-error').classList.add('hidden');
+                    toggleModal('edit-user-modal');
+                },
+                restoreFromLog: async (logId) => {
+                    if (!isAdmin()) return;
+                    const log = logs.find(l => l.id === logId);
+                    if(!log) return;
+                    const item = inventoryIndex.get(log.itemId);
+                    if(item) { 
+                        item.stock += log.qty; 
+                        await DB.saveItem(item);
+                        await DB.deleteLog(logId);
+                        showAlert("Stock restaurado", "🔄"); 
+                    } 
+                },
+                openClearLogsModal: () => {
+                    if (!isAdmin()) return;
+                    document.getElementById('clear-confirm-input').value = '';
+                    const btn = document.getElementById('btn-clear-logs-submit');
+                    btn.disabled = true; btn.classList.add('opacity-50', 'cursor-not-allowed');
+                    toggleModal('clear-logs-modal');
+                },
+                executeClearLogs: async () => {
+                    if (!isAdmin()) return;
+                    if (document.getElementById('clear-confirm-input').value.trim().toUpperCase() !== 'LIMPIAR') return; 
+
+                    const btn = document.getElementById('btn-clear-logs-submit');
+                    const loader = document.getElementById('clear-logs-loader');
+                    btn.disabled = true; loader.classList.remove('hidden');
+
+                    try {
+                        const currentMonth = new Date().getMonth();
+                        const currentYear = new Date().getFullYear();
+                        const logsToPurge = logs.filter(l => {
+                            if (l.type !== 'out') return false; 
+                            const d = new Date(l.date);
+                            return !(d.getMonth() === currentMonth && d.getFullYear() === currentYear);
+                        });
+
+                        for(let l of logsToPurge) await DB.deleteLog(l.id);
+
+                        toggleModal('clear-logs-modal');
+                        showAlert(`Se eliminaron ${logsToPurge.length} registros en la nube.`, "🧹");
+                    } catch(err) {
+                        showAlert("Error de servidor.", "❌");
+                    } finally {
+                        btn.disabled = false; loader.classList.add('hidden');
+                    }
+                },
+                logout: () => location.reload(),
+                downloadBackup: () => {
+                    const data = { inventory, logs, users, date: new Date().toISOString() };
+                    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a'); a.href = url; a.download = `RESPALDO_EPP75_${new Date().toLocaleDateString().replace(/\//g, '-')}.json`; a.click(); URL.revokeObjectURL(url);
+                },
+                
+                // MIGRACIÓN A LA NUBE: Leer archivo local y subir TODO a Firebase
+                importBackup: async (e) => {
+                    const file = e.target.files[0]; if(!file) return;
+                    const reader = new FileReader();
+                    reader.onload = async (ev) => {
+                        try {
+                            const data = JSON.parse(ev.target.result);
+                            if(data.inventory && Array.isArray(data.inventory)) {
+                                const loader = document.getElementById('cloud-loading-screen');
+                                document.getElementById('cloud-loading-text').innerText = "Subiendo archivo a la Nube...";
+                                loader.classList.remove('hidden');
+                                
+                                // Subimos entidad por entidad
+                                for(let i of data.inventory) await DB.saveItem(i);
+                                if(data.logs) for(let l of data.logs) await DB.saveLog(l);
+                                if(data.users) for(let u of data.users) await DB.saveUser(u);
+                                
+                                loader.classList.add('hidden');
+                                showAlert("Datos migrados exitosamente a Google Cloud.", "☁️");
+                                setTimeout(() => location.reload(), 1500);
+                            } else throw new Error();
+                        } catch { showAlert("Archivo inválido.", "❌"); }
+                    };
+                    reader.readAsText(file);
+                },
+                hardResetSystem: () => {
+                    if(!isAdmin()) return;
+                    if(prompt("Escribe 'BORRAR TODO'") === "BORRAR TODO") { 
+                        // Nota: El borrado masivo nube requeriría funciones extra. Por ahora reiniciamos local storage 
+                        // por si quedan rastros, pero los datos reales viven en la nube.
+                        localStorage.clear(); location.reload(); 
+                    }
+                },
+                exportToExcel: () => {
+                    if (!isAdmin()) return;
+                    const grouped = {}; let grandTotal = 0;
+                    inventory.forEach(i => { if (!grouped[i.category]) grouped[i.category] = []; grouped[i.category].push(i); grandTotal += i.stock; });
+
+                    const customOrder = ["MOBILIARIO", "TECNOLOGIA", "BIBLIOTECA", "ELECTRODOMESTICOS", "LIMPIEZA", "ELEMENTOS EDU. FISICA", "ELEMENTOS EDU. ARTISTICA", "OTROS..."];
+                    const categories = Object.keys(grouped).sort((a, b) => {
+                        const indexA = customOrder.indexOf(a); const indexB = customOrder.indexOf(b);
+                        if (indexA !== -1 && indexB !== -1) return indexA - indexB;
+                        if (indexA !== -1) return -1; if (indexB !== -1) return 1; return a.localeCompare(b);
+                    });
+
+                    let tableHTML = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
+                    <head><meta charset="utf-8"><style>table { border-collapse: collapse; font-family: sans-serif; font-size: 11px; } th { background-color: #3b82f6; color: white; border: 1px solid #1e293b; padding: 5px; } td { border: 1px solid #e2e8f0; padding: 4px; } .cat { background-color: #f1f5f9; font-weight: bold; } .title { font-size: 16px; font-weight: bold; text-align: center; }</style></head><body><table>
+                    <tr><th colspan="7" class="title">PLANILLA INVENTARIO ESCOLAR ${new Date().getFullYear()} - E.P.P. N&deg; 75</th></tr><tr><th colspan="7"></th></tr>
+                    <tr><th>N&deg;</th><th>Art&iacute;culo</th><th>Cant.</th><th>Categor&iacute;a</th><th>Ubicaci&oacute;n</th><th>Estado</th><th>Cargado</th></tr>`;
+
+                    let idx = 1;
+                    categories.forEach(cat => {
+                        tableHTML += `<tr><td colspan="7" class="cat">CATEGOR&Iacute;A: ${escapeHTML(cat)}</td></tr>`;
+                        grouped[cat].forEach(i => {
+                            tableHTML += `<tr><td>${idx++}</td><td>${escapeHTML(i.name)}</td><td>${i.stock}</td><td>${escapeHTML(i.category)}</td><td>${escapeHTML(i.location)}</td><td>${escapeHTML(i.status)}</td><td>${new Date(i.createdAt).toLocaleDateString()}</td></tr>`;
+                        });
+                    });
+
+                    tableHTML += `<tr><td colspan="2" style="font-weight:bold">TOTAL GENERAL:</td><td style="font-weight:bold">${grandTotal}</td><td colspan="4"></td></tr></table></body></html>`;
+
+                    const blob = new Blob(['\ufeff', tableHTML], { type: 'application/vnd.ms-excel' });
+                    const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `Inventario_EPP75_${new Date().getFullYear()}.xls`; a.click();
+                }
+            };
+        })();
+
+        // Exponer la App al objeto global Window para que los botones de HTML funcionen
+        window.App = App;
+
+        // --- MANEJO DE DEBOUNCE & TECLADO ---
+        function debounce(func, wait) {
+            let timeout;
+            return function(...args) { clearTimeout(timeout); timeout = setTimeout(() => func(...args), wait); };
+        }
+        document.getElementById('search').oninput = debounce((e) => App.setSearch(e.target.value), 300);
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                ['item-modal', 'move-modal', 'delete-modal', 'delete-log-modal', 'mass-purge-modal', 'clear-logs-modal', 'edit-user-modal', 'alert-modal'].forEach(id => {
+                    const m = document.getElementById(id);
+                    if (m && !m.classList.contains('hidden')) App.toggleModal(id);
+                });
+            }
+        });
+
+        // ============================================================================
+        // 🌐 ARRANQUE DE LA NUBE (Conexión asíncrona)
+        // ============================================================================
+        (async function bootCloudSystem() {
+            try {
+                // Autenticación anónima para esquivar bloqueos de Firebase de entorno
+                const initAuth = async () => {
+                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                        await signInWithCustomToken(auth, __initial_auth_token);
+                    } else {
+                        await signInAnonymously(auth);
+                    }
+                };
+                await initAuth();
+
+                let isInvLoaded = false, isLogsLoaded = false, isUsersLoaded = false;
+                const checkReady = () => {
+                    if(isInvLoaded && isLogsLoaded && isUsersLoaded) {
+                        document.getElementById('cloud-loading-screen').classList.add('hidden');
+                        document.getElementById('login-screen').classList.remove('hidden');
+                        App.initReady();
+                    }
+                };
+
+                // Listeners de Tiempo Real - Si alguien agrega una silla, esto se dispara solo y redibuja la web
+                onSnapshot(collection(db, getPath('inventory')), (snapshot) => {
+                    const arr = snapshot.docs.map(d => d.data());
+                    if(!isInvLoaded) { isInvLoaded = true; App.forceCloudSync(arr, [], []); checkReady(); } 
+                    else App.forceCloudSync(arr, window.__current_logs || [], window.__current_users || []);
+                    window.__current_inv = arr;
+                });
+
+                onSnapshot(collection(db, getPath('logs')), (snapshot) => {
+                    const arr = snapshot.docs.map(d => d.data());
+                    if(!isLogsLoaded) { isLogsLoaded = true; App.forceCloudSync(window.__current_inv || [], arr, []); checkReady(); } 
+                    else App.forceCloudSync(window.__current_inv || [], arr, window.__current_users || []);
+                    window.__current_logs = arr;
+                });
+
+                onSnapshot(collection(db, getPath('users')), (snapshot) => {
+                    const arr = snapshot.docs.map(d => d.data());
+                    if(!isUsersLoaded) { isUsersLoaded = true; App.forceCloudSync(window.__current_inv || [], window.__current_logs || [], arr); checkReady(); } 
+                    else App.forceCloudSync(window.__current_inv || [], window.__current_logs || [], arr);
+                    window.__current_users = arr;
+                });
+
+            } catch(e) {
+                console.error("Fallo crítico iniciando la nube:", e);
+                document.getElementById('cloud-loading-text').innerText = "Fallo de conexión. Revise Firebase.";
+                document.getElementById('cloud-loading-text').classList.replace('text-blue-400', 'text-rose-500');
+            }
+        })();
+
+    </script>
+</body>
+</html>
